@@ -1,0 +1,88 @@
+# =============================================================================
+# Parameter Terpusat — Baseline EXP_14 (Brown Spot Murni)
+# =============================================================================
+# Konfigurasi ini adalah BASELINE FINAL TERKUNCI berdasarkan:
+# - FINAL_CONFIGURATION_REVIEW.md
+# - FINAL_VALIDATION_COMPARISON.md
+#
+# Karakteristik Baseline:
+# - Target Kerusakan: Bercak cokelat nekrotik murni (brown_spot)
+# - Deteksi Kuning: NONAKTIF secara default (belum tersedia GT independen)
+# - Morfologi Kerusakan: Kernel Ellipse 3x3 (Opening 1x, Closing 1x)
+# - Pengukuran: cv2.countNonZero pada binary mask
+# =============================================================================
+
+# --- Preprocessing ---
+preprocessing:
+  max_dimension: 1600         # Batas sisi terpanjang saat resize (piksel)
+  interpolation: "INTER_AREA" # Metode interpolasi OpenCV untuk downscale
+
+# --- Profil Background ---
+# Segmentasi siluet daun dilakukan dengan mendeteksi BACKGROUND, lalu inversi.
+# Bukan deteksi warna hijau, agar area nekrotik dalam daun tidak terpotong.
+background_profiles:
+  white:
+    description: "Latar matte putih (dataset Roboflow Mites_Project)"
+    h_min: 0
+    h_max: 180
+    s_min: 0
+    s_max: 50        # Saturation rendah = warna putih / abu-abu cerah
+    v_min: 160
+    v_max: 255       # Value tinggi = terang
+    include_letterbox_black: true  # Deteksi margin hitam letterbox Roboflow (V < black_v_max)
+    black_v_max: 35
+  blue:
+    description: "Latar matte biru (foto mandiri)"
+    h_min: 90
+    h_max: 130
+    s_min: 50
+    s_max: 255
+    v_min: 50
+    v_max: 255
+    include_letterbox_black: false
+    black_v_max: 0
+
+# --- Segmentasi Kerusakan (EXP_14 Baseline) ---
+damage_ranges:
+  brown_spot:
+    description: "Bercak cokelat / nekrotik visual (EXP_14 Locked)"
+    enabled: true
+    h_min: 5         # Hue 5-25: spektrum cokelat kayu, tembaga, nekrosis gelap
+    h_max: 25
+    s_min: 45        # Saturation 45-255: mengeliminasi noise urat daun hijau
+    s_max: 255
+    v_min: 20        # Value 20-220: menangkap nekrosis sangat gelap hingga cokelat terang
+    v_max: 220
+  yellowish_spot:
+    description: "Bercak kekuningan / halo klorosis (Nonaktif pada baseline EXP_14)"
+    enabled: false   # Nonaktif secara default karena belum ada ground truth independen
+    h_min: 25
+    h_max: 31
+    s_min: 50
+    s_max: 255
+    v_min: 70
+    v_max: 255
+
+# --- Morfologi (EXP_14 Baseline) ---
+morphology:
+  leaf_mask:
+    kernel_shape: "ellipse"   # Kernel elips untuk menjaga kelengkungan alami tepi daun
+    kernel_size: 5            # Ukuran kernel 5x5
+    open_iterations: 1        # Iterasi opening (eliminasi noise latar)
+    close_iterations: 2       # Iterasi closing (merapatkan tepi siluet)
+  damage_mask:
+    kernel_shape: "ellipse"   # Kernel elips 3x3 sesuai EXP_14
+    kernel_size: 3
+    open_iterations: 1        # Opening 1x (eliminasi piksel terisolasi)
+    close_iterations: 1       # Closing 1x (menutup celah halus bercak)
+
+# --- Kontur ---
+contour:
+  min_leaf_area_ratio: 0.01          # Minimum rasio area kontur daun terhadap frame
+  leaf_contour_color: [0, 255, 0]    # Hijau (BGR)
+  damage_contour_color: [0, 0, 255]  # Merah (BGR)
+  contour_thickness: 2
+
+# --- Pengukuran Luas & Persentase ---
+measurement:
+  decimal_places: 2   # Pembulatan desimal persentase kerusakan

@@ -1,0 +1,14 @@
+# Gitignore — LeafDamageDetector
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+venv/
+.env
+outputs/*
+!outputs/.gitkeep
+*.egg-info/
+dist/
+build/
+.streamlit/secrets.toml
+
